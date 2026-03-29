@@ -1,0 +1,867 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Viivi's Star Points ⭐</title>
+<link rel="manifest" href="manifest.json">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Star Points">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<meta name="theme-color" content="#FF6B6B">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka+One&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #FFF8F0;
+  --card: #FFFFFF;
+  --primary: #FF6B6B;
+  --secondary: #FFD93D;
+  --accent: #6BCB77;
+  --blue: #4D96FF;
+  --text: #2D2D2D;
+  --subtext: #999;
+  --border: #F0E8E0;
+  --shadow: 0 3px 16px rgba(0,0,0,0.07);
+  --sat: env(safe-area-inset-top, 0px);
+  --sab: env(safe-area-inset-bottom, 0px);
+}
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+html, body { height: 100%; overscroll-behavior: none; }
+body {
+  font-family: 'Nunito', sans-serif;
+  background: var(--bg); color: var(--text);
+  padding-bottom: calc(76px + var(--sab));
+}
+
+/* ── HEADER ── */
+.header {
+  background: linear-gradient(135deg, #FF6B6B, #FFD93D);
+  padding: calc(14px + var(--sat)) 20px 52px;
+  text-align: center; position: relative; overflow: hidden;
+}
+.header::before { content:''; position:absolute; width:180px; height:180px; background:rgba(255,255,255,0.12); border-radius:50%; top:-50px; right:-30px; }
+.header::after  { content:''; position:absolute; width:100px; height:100px; background:rgba(255,255,255,0.10); border-radius:50%; bottom:-20px; left:-15px; }
+.header-title { font-family:'Fredoka One',cursive; font-size:26px; color:white; letter-spacing:1px; position:relative; z-index:1; }
+.header-sub { color:rgba(255,255,255,0.82); font-size:12px; margin-top:2px; position:relative; z-index:1; }
+
+/* ── SCORE CARD ── */
+.score-card {
+  background:white; margin:-32px 16px 0;
+  border-radius:18px; padding:18px 16px;
+  box-shadow:0 8px 32px rgba(255,107,107,0.2);
+  text-align:center; position:relative; z-index:10;
+}
+.score-label { font-size:11px; color:var(--subtext); font-weight:800; letter-spacing:1px; text-transform:uppercase; }
+.score-number { font-family:'Fredoka One',cursive; font-size:64px; color:var(--primary); line-height:1; margin:3px 0; }
+.score-number.bump { animation:bump 0.4s ease; }
+@keyframes bump { 0%,100%{transform:scale(1)} 50%{transform:scale(1.1)} }
+.score-stars { font-size:18px; letter-spacing:4px; margin-top:3px; }
+.quick-btns { display:flex; gap:10px; margin-top:13px; }
+.quick-btn {
+  flex:1; border:none; border-radius:12px; padding:12px 8px;
+  font-family:'Nunito',sans-serif; font-weight:800; font-size:14px;
+  cursor:pointer; display:flex; align-items:center; justify-content:center; gap:5px;
+  transition:transform 0.15s; -webkit-appearance:none;
+}
+.quick-btn:active { transform:scale(0.93); }
+.btn-add   { background:linear-gradient(135deg,#6BCB77,#4D96FF); color:white; box-shadow:0 4px 12px rgba(107,203,119,0.3); }
+.btn-minus { background:linear-gradient(135deg,#FF6B6B,#C77DFF); color:white; box-shadow:0 4px 12px rgba(255,107,107,0.28); }
+
+/* ── TABS ── */
+.tabs { display:flex; gap:8px; margin:14px 16px 0; }
+.tab {
+  flex:1; padding:8px 4px; border:none; border-radius:11px;
+  background:var(--border); font-family:'Nunito',sans-serif; font-weight:800; font-size:11px;
+  cursor:pointer; color:var(--subtext); transition:all 0.2s; line-height:1.4; -webkit-appearance:none;
+}
+.tab.active { background:var(--text); color:white; }
+
+/* ── PAGES ── */
+.page { display:none; }
+.page.active { display:block; }
+.section { margin:13px 16px 0; }
+.section-title { font-family:'Fredoka One',cursive; font-size:17px; margin-bottom:10px; display:flex; align-items:center; gap:8px; }
+
+/* ── STREAK ── */
+.streak-banner {
+  background:linear-gradient(135deg,#FF6B6B15,#FFD93D15);
+  border:2px solid var(--secondary); border-radius:13px;
+  padding:10px 14px; display:flex; align-items:center; gap:10px; margin-bottom:10px;
+}
+.streak-text { font-size:11px; font-weight:700; color:var(--subtext); }
+.streak-num  { font-family:'Fredoka One',cursive; font-size:20px; color:var(--primary); }
+
+/* ── TASK CARD ── */
+.task-card {
+  background:var(--card); border-radius:14px; padding:12px 14px;
+  margin-bottom:8px; display:flex; align-items:center; gap:10px;
+  box-shadow:var(--shadow); border:2px solid transparent;
+  transition:border-color 0.2s, transform 0.15s;
+  position:relative; user-select:none;
+}
+.task-card.done { border-color:var(--accent); background:#F4FFF6; }
+.task-check {
+  width:22px; height:22px; border-radius:50%; border:2.5px solid var(--border);
+  display:flex; align-items:center; justify-content:center; flex-shrink:0;
+  font-size:12px; transition:all 0.2s; cursor:pointer;
+}
+.task-card.done .task-check { background:var(--accent); border-color:var(--accent); color:white; }
+.task-emoji { font-size:25px; flex-shrink:0; }
+.task-info  { flex:1; min-width:0; cursor:pointer; }
+.task-name  { font-weight:800; font-size:14px; }
+.task-sub   { font-size:11px; color:var(--subtext); margin-top:1px; }
+.task-pts {
+  font-family:'Fredoka One',cursive; font-size:16px; color:var(--accent);
+  background:#EDFFF3; border-radius:8px; padding:3px 10px;
+  white-space:nowrap; flex-shrink:0;
+}
+.task-card.done .task-pts { color:var(--subtext); background:#eee; text-decoration:line-through; }
+
+/* ── DOT MENU ── */
+.dot-menu-btn {
+  position:absolute; top:8px; right:8px;
+  width:26px; height:26px; border-radius:50%;
+  border:none; background:rgba(0,0,0,0.06);
+  font-size:15px; cursor:pointer; display:flex;
+  align-items:center; justify-content:center;
+  color:var(--subtext); flex-shrink:0;
+  -webkit-appearance:none; z-index:5;
+  transition:background 0.15s;
+}
+.dot-menu-btn:active { background:rgba(0,0,0,0.14); }
+
+/* ── DROPDOWN MENU ── */
+.dropdown {
+  position:absolute; top:36px; right:8px;
+  background:white; border-radius:12px;
+  box-shadow:0 6px 24px rgba(0,0,0,0.14);
+  overflow:hidden; z-index:50; min-width:130px;
+  animation:dropIn 0.18s cubic-bezier(.22,.68,0,1.2);
+  border:1px solid var(--border);
+}
+@keyframes dropIn { from{opacity:0;transform:scale(0.88) translateY(-6px)} to{opacity:1;transform:scale(1) translateY(0)} }
+.dropdown-item {
+  display:flex; align-items:center; gap:10px;
+  padding:11px 14px; font-family:'Nunito',sans-serif;
+  font-weight:800; font-size:14px; cursor:pointer;
+  border:none; background:none; width:100%; text-align:left;
+  color:var(--text); -webkit-appearance:none;
+  transition:background 0.12s;
+}
+.dropdown-item:active { background:#F5F5F5; }
+.dropdown-item.danger { color:var(--primary); }
+.dropdown-divider { height:1px; background:var(--border); }
+
+/* ── REWARD GRID ── */
+.reward-grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+.reward-card {
+  background:var(--card); border-radius:14px; padding:14px 10px 12px;
+  text-align:center; box-shadow:var(--shadow);
+  cursor:pointer; border:2px solid transparent;
+  position:relative; transition:transform 0.15s;
+}
+.reward-card:active { transform:scale(0.96); }
+.reward-card.affordable { border-color:var(--secondary); }
+.reward-emoji { font-size:32px; margin-bottom:6px; }
+.reward-name  { font-weight:800; font-size:13px; }
+.reward-cost  { font-family:'Fredoka One',cursive; font-size:15px; color:var(--primary); margin-top:5px; }
+.reward-card.affordable .reward-cost { color:var(--accent); }
+.reward-dot-btn {
+  position:absolute; top:7px; right:7px;
+  width:24px; height:24px; border-radius:50%;
+  border:none; background:rgba(0,0,0,0.06);
+  font-size:13px; cursor:pointer; display:flex;
+  align-items:center; justify-content:center;
+  color:var(--subtext); -webkit-appearance:none; z-index:5;
+}
+.reward-dot-btn:active { background:rgba(0,0,0,0.14); }
+
+/* ── INLINE ADD BAR ── */
+.add-bar {
+  background:white; border-radius:14px;
+  box-shadow:var(--shadow); padding:12px 14px;
+  margin-top:8px; border:2px solid var(--border);
+  transition:border-color 0.2s;
+}
+.add-bar:focus-within { border-color:var(--primary); }
+.add-bar-title {
+  font-family:'Fredoka One',cursive; font-size:14px;
+  color:var(--subtext); margin-bottom:10px;
+  display:flex; align-items:center; gap:6px;
+}
+.add-bar-row { display:flex; gap:8px; align-items:center; margin-bottom:8px; }
+.add-bar-input {
+  flex:1; border:2px solid var(--border); border-radius:10px;
+  padding:9px 11px; font-family:'Nunito',sans-serif;
+  font-size:14px; font-weight:700; outline:none;
+  background:white; color:var(--text); -webkit-appearance:none;
+  transition:border-color 0.2s;
+}
+.add-bar-input:focus { border-color:var(--primary); }
+.add-bar-input.pts-input { width:72px; flex:none; text-align:center; }
+.add-bar-emoji-row { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:10px; }
+.add-bar-emoji {
+  width:34px; height:34px; border-radius:8px;
+  border:2px solid var(--border); font-size:17px;
+  cursor:pointer; display:flex; align-items:center; justify-content:center;
+  -webkit-appearance:none; background:white;
+  transition:border-color 0.15s;
+}
+.add-bar-emoji.sel { border-color:var(--primary); background:#FFF0F0; }
+.add-bar-submit {
+  width:100%; padding:11px; border:none; border-radius:11px;
+  background:linear-gradient(135deg,var(--primary),#FFD93D);
+  font-family:'Nunito',sans-serif; font-weight:800; font-size:14px;
+  cursor:pointer; color:white; -webkit-appearance:none;
+  box-shadow:0 3px 10px rgba(255,107,107,0.28);
+}
+.add-bar-submit:active { transform:scale(0.97); }
+
+/* ── HISTORY ── */
+.history-item {
+  background:var(--card); border-radius:12px; padding:11px 14px;
+  margin-bottom:7px; display:flex; align-items:center; gap:10px; box-shadow:var(--shadow);
+}
+.history-dot { width:32px; height:32px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:14px; flex-shrink:0; }
+.dot-plus  { background:#E8FFF0; }
+.dot-minus { background:#FFF0F0; }
+.history-text { flex:1; min-width:0; }
+.history-desc { font-weight:700; font-size:13px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.history-time { font-size:11px; color:var(--subtext); margin-top:1px; }
+.history-pts  { font-family:'Fredoka One',cursive; font-size:16px; flex-shrink:0; }
+.pts-green { color:var(--accent); }
+.pts-red   { color:var(--primary); }
+
+/* ── BADGE ── */
+.badge { display:inline-block; background:var(--secondary); border-radius:20px; padding:1px 8px; font-size:11px; font-weight:800; color:var(--text); }
+
+/* ── BOTTOM NAV ── */
+.bottom-nav {
+  position:fixed; bottom:0; left:0; right:0;
+  background:rgba(255,255,255,0.96); backdrop-filter:blur(12px); -webkit-backdrop-filter:blur(12px);
+  border-top:1px solid var(--border); display:flex;
+  padding-bottom:var(--sab); z-index:100;
+  box-shadow:0 -4px 20px rgba(0,0,0,0.06);
+}
+.nav-item {
+  flex:1; display:flex; flex-direction:column; align-items:center; gap:1px;
+  cursor:pointer; padding:8px 4px; border:none; background:none; -webkit-appearance:none;
+}
+.nav-icon  { font-size:21px; transition:transform 0.2s; }
+.nav-label { font-size:10px; font-family:'Nunito',sans-serif; font-weight:800; color:var(--subtext); }
+.nav-item.active .nav-label { color:var(--primary); }
+.nav-item.active .nav-icon  { transform:scale(1.12); }
+
+/* ── MODALS ── */
+.modal-overlay {
+  position:fixed; inset:0; background:rgba(0,0,0,0.45);
+  z-index:200; display:none; align-items:flex-end; justify-content:center;
+}
+.modal-overlay.open { display:flex; }
+.modal {
+  background:white; width:100%; max-width:480px;
+  border-radius:24px 24px 0 0;
+  padding:18px 20px calc(18px + var(--sab));
+  animation:slideUp 0.28s cubic-bezier(.22,.68,0,1.2);
+  max-height:88vh; overflow-y:auto;
+}
+@keyframes slideUp { from{transform:translateY(100%);opacity:0} to{transform:translateY(0);opacity:1} }
+.modal-handle { width:36px; height:4px; background:#E0E0E0; border-radius:4px; margin:0 auto 14px; }
+.modal-title  { font-family:'Fredoka One',cursive; font-size:20px; margin-bottom:14px; text-align:center; }
+.input-group  { margin-bottom:13px; }
+.input-label  { font-size:11px; font-weight:800; color:var(--subtext); margin-bottom:5px; display:block; text-transform:uppercase; letter-spacing:0.5px; }
+.input-field  {
+  width:100%; border:2px solid var(--border); border-radius:11px;
+  padding:10px 12px; font-family:'Nunito',sans-serif; font-size:15px; font-weight:700;
+  outline:none; -webkit-appearance:none; background:white; color:var(--text);
+  transition:border-color 0.2s;
+}
+.input-field:focus { border-color:var(--primary); }
+.emoji-picker { display:flex; flex-wrap:wrap; gap:7px; margin-top:5px; }
+.emoji-opt {
+  width:36px; height:36px; border-radius:9px; border:2px solid var(--border);
+  font-size:18px; cursor:pointer; display:flex; align-items:center; justify-content:center;
+  -webkit-appearance:none; background:white;
+}
+.emoji-opt.selected { border-color:var(--primary); background:#FFF0F0; }
+.modal-actions { display:flex; gap:10px; margin-top:14px; }
+.btn-cancel {
+  flex:1; padding:12px; border:2px solid var(--border); border-radius:12px;
+  background:none; font-family:'Nunito',sans-serif; font-weight:800; font-size:14px;
+  cursor:pointer; color:var(--subtext); -webkit-appearance:none;
+}
+.btn-confirm {
+  flex:2; padding:12px; border:none; border-radius:12px;
+  background:linear-gradient(135deg,var(--primary),#FFD93D);
+  font-family:'Nunito',sans-serif; font-weight:800; font-size:14px;
+  cursor:pointer; color:white; -webkit-appearance:none;
+  box-shadow:0 4px 12px rgba(255,107,107,0.3);
+}
+.btn-danger {
+  flex:1; padding:12px; border:none; border-radius:12px;
+  background:#FF6B6B; font-family:'Nunito',sans-serif; font-weight:800;
+  font-size:14px; cursor:pointer; color:white; -webkit-appearance:none;
+}
+
+/* ── ADJUST MODAL ── */
+.adjust-row { display:flex; align-items:center; gap:20px; justify-content:center; margin:12px 0; }
+.adj-btn {
+  width:50px; height:50px; border-radius:50%; border:none;
+  font-size:26px; cursor:pointer; display:flex; align-items:center; justify-content:center;
+  transition:transform 0.15s; -webkit-appearance:none;
+}
+.adj-btn:active { transform:scale(0.88); }
+.adj-minus { background:#FFE0E0; color:var(--primary); }
+.adj-plus  { background:#E0FFE8; color:var(--accent); }
+.adj-value { font-family:'Fredoka One',cursive; font-size:50px; color:var(--text); min-width:80px; text-align:center; }
+
+/* ── CONFETTI ── */
+.confetti-piece {
+  position:fixed; border-radius:2px; pointer-events:none; z-index:9999;
+  animation:confettiFall 1.3s ease-in forwards;
+}
+@keyframes confettiFall { 0%{opacity:1;transform:translateY(0) rotate(0deg)} 100%{opacity:0;transform:translateY(110vh) rotate(720deg)} }
+
+.empty-state { text-align:center; padding:28px 20px; color:var(--subtext); font-size:13px; font-weight:700; }
+.empty-state .e-icon { font-size:40px; margin-bottom:8px; }
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<div class="header">
+  <div class="header-title">⭐ Viivi's Star Points</div>
+  <div class="header-sub">積分獎勵系統 · Reward Tracker</div>
+</div>
+
+<!-- SCORE CARD -->
+<div class="score-card">
+  <div class="score-label">目前積分 · Total Points</div>
+  <div class="score-number" id="scoreDisplay">0</div>
+  <div class="score-stars" id="starDisplay">☆☆☆☆☆</div>
+  <div class="quick-btns">
+    <button class="quick-btn btn-add"   onclick="openAdjust('add')">➕ 加分 Add</button>
+    <button class="quick-btn btn-minus" onclick="openAdjust('minus')">➖ 扣分 Deduct</button>
+  </div>
+</div>
+
+<!-- TABS -->
+<div class="tabs">
+  <button class="tab active" onclick="switchTab('tasks')">📋 任務<br>Tasks</button>
+  <button class="tab"        onclick="switchTab('rewards')">🎁 獎勵<br>Rewards</button>
+  <button class="tab"        onclick="switchTab('history')">📜 紀錄<br>History</button>
+</div>
+
+<!-- PAGE: TASKS -->
+<div class="page active" id="page-tasks">
+  <div class="section">
+    <div class="streak-banner">
+      <span style="font-size:22px">🔥</span>
+      <div>
+        <div class="streak-text">連續完成 · Streak</div>
+        <div class="streak-num" id="streakDisplay">0 天</div>
+      </div>
+    </div>
+    <div class="section-title">📋 今日任務 <span class="badge" id="taskBadge">0/0</span></div>
+    <div id="taskList"></div>
+
+    <!-- INLINE ADD BAR: TASK -->
+    <div class="add-bar" id="taskAddBar">
+      <div class="add-bar-title">➕ 新增任務 Add Task</div>
+      <div class="add-bar-row">
+        <input class="add-bar-input" id="newTaskName" placeholder="任務名稱 Task name…">
+        <input class="add-bar-input pts-input" id="newTaskPts" type="number" placeholder="分" min="1" inputmode="numeric">
+      </div>
+      <div class="add-bar-emoji-row" id="taskAddEmojis"></div>
+      <button class="add-bar-submit" onclick="submitAddTask()">新增任務 ＋</button>
+    </div>
+  </div>
+</div>
+
+<!-- PAGE: REWARDS -->
+<div class="page" id="page-rewards">
+  <div class="section">
+    <div class="section-title">🎁 獎勵商店 Reward Shop</div>
+    <div class="reward-grid" id="rewardGrid"></div>
+
+    <!-- INLINE ADD BAR: REWARD -->
+    <div class="add-bar" style="margin-top:10px" id="rewardAddBar">
+      <div class="add-bar-title">➕ 新增獎勵 Add Reward</div>
+      <div class="add-bar-row">
+        <input class="add-bar-input" id="newRewardName" placeholder="獎勵名稱 Reward name…">
+        <input class="add-bar-input pts-input" id="newRewardCost" type="number" placeholder="分" min="1" inputmode="numeric">
+      </div>
+      <div class="add-bar-emoji-row" id="rewardAddEmojis"></div>
+      <button class="add-bar-submit" onclick="submitAddReward()">新增獎勵 ＋</button>
+    </div>
+  </div>
+</div>
+
+<!-- PAGE: HISTORY -->
+<div class="page" id="page-history">
+  <div class="section">
+    <div class="section-title">📜 積分紀錄 History</div>
+    <div id="historyList"></div>
+  </div>
+</div>
+
+<!-- BOTTOM NAV -->
+<div class="bottom-nav">
+  <button class="nav-item active" onclick="switchTab('tasks')">
+    <span class="nav-icon">📋</span><span class="nav-label">任務</span>
+  </button>
+  <button class="nav-item" onclick="switchTab('rewards')">
+    <span class="nav-icon">🎁</span><span class="nav-label">獎勵</span>
+  </button>
+  <button class="nav-item" onclick="switchTab('history')">
+    <span class="nav-icon">📜</span><span class="nav-label">紀錄</span>
+  </button>
+</div>
+
+<!-- MODAL: ADJUST -->
+<div class="modal-overlay" id="adjustModal">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <div class="modal-title" id="adjustTitle">加分</div>
+    <div class="adjust-row">
+      <button class="adj-btn adj-minus" onclick="adjChange(-1)">−</button>
+      <div class="adj-value" id="adjValue">1</div>
+      <button class="adj-btn adj-plus"  onclick="adjChange(1)">＋</button>
+    </div>
+    <div class="input-group">
+      <label class="input-label">原因 Reason</label>
+      <input class="input-field" id="adjReason" placeholder="e.g. 幫忙洗碗…">
+    </div>
+    <div class="modal-actions">
+      <button class="btn-cancel"  onclick="closeModal('adjustModal')">取消</button>
+      <button class="btn-confirm" onclick="confirmAdjust()">確認 ✓</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: EDIT TASK -->
+<div class="modal-overlay" id="editTaskModal">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <div class="modal-title">✏️ 編輯任務 Edit Task</div>
+    <input type="hidden" id="editTaskId">
+    <div class="input-group">
+      <label class="input-label">任務名稱 Name</label>
+      <input class="input-field" id="editTaskName" placeholder="任務名稱…">
+    </div>
+    <div class="input-group">
+      <label class="input-label">積分 Points</label>
+      <input class="input-field" id="editTaskPts" type="number" min="1" inputmode="numeric">
+    </div>
+    <div class="input-group">
+      <label class="input-label">圖示 Icon</label>
+      <div class="emoji-picker" id="editTaskEmojiPicker"></div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn-cancel"  onclick="closeModal('editTaskModal')">取消</button>
+      <button class="btn-confirm" onclick="confirmEditTask()">儲存 Save ✓</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: EDIT REWARD -->
+<div class="modal-overlay" id="editRewardModal">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <div class="modal-title">✏️ 編輯獎勵 Edit Reward</div>
+    <input type="hidden" id="editRewardId">
+    <div class="input-group">
+      <label class="input-label">獎勵名稱 Name</label>
+      <input class="input-field" id="editRewardName" placeholder="獎勵名稱…">
+    </div>
+    <div class="input-group">
+      <label class="input-label">所需積分 Points Cost</label>
+      <input class="input-field" id="editRewardCost" type="number" min="1" inputmode="numeric">
+    </div>
+    <div class="input-group">
+      <label class="input-label">圖示 Icon</label>
+      <div class="emoji-picker" id="editRewardEmojiPicker"></div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn-cancel"  onclick="closeModal('editRewardModal')">取消</button>
+      <button class="btn-confirm" onclick="confirmEditReward()">儲存 Save ✓</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: REDEEM -->
+<div class="modal-overlay" id="redeemModal">
+  <div class="modal" style="text-align:center">
+    <div class="modal-handle"></div>
+    <div style="font-size:54px;margin-bottom:6px" id="redeemEmoji">🎁</div>
+    <div class="modal-title" id="redeemTitle"></div>
+    <div style="color:var(--subtext);font-size:13px;font-weight:700;margin-bottom:4px" id="redeemCostText"></div>
+    <div class="modal-actions">
+      <button class="btn-cancel"  onclick="closeModal('redeemModal')">取消</button>
+      <button class="btn-confirm" onclick="confirmRedeem()">兌換 Redeem ✨</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: DELETE CONFIRM -->
+<div class="modal-overlay" id="deleteModal">
+  <div class="modal" style="text-align:center">
+    <div class="modal-handle"></div>
+    <div style="font-size:44px;margin-bottom:8px">🗑️</div>
+    <div class="modal-title">確定要刪除？</div>
+    <div style="color:var(--subtext);font-size:13px;font-weight:700;margin-bottom:16px" id="deleteSubtitle"></div>
+    <div class="modal-actions">
+      <button class="btn-cancel" onclick="closeModal('deleteModal')">取消</button>
+      <button class="btn-danger" onclick="confirmDelete()">刪除 Delete</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ── STATE ─────────────────────────────────────────────────
+let S = JSON.parse(localStorage.getItem('viivi_v4') || 'null') || {
+  points:0, streak:0, lastDate:null, lastCompleted:null,
+  tasks:[
+    {id:1,name:'整理房間',  sub:'Tidy room',      pts:5,  emoji:'🛏️',done:false},
+    {id:2,name:'讀書20分鐘',sub:'Read 20 mins',   pts:8,  emoji:'📚',done:false},
+    {id:3,name:'準時睡覺',  sub:'Sleep on time',  pts:10, emoji:'😴',done:false},
+    {id:4,name:'幫忙洗碗',  sub:'Wash dishes',    pts:6,  emoji:'🍽️',done:false},
+    {id:5,name:'完成作業',  sub:'Homework done',  pts:10, emoji:'✏️',done:false},
+  ],
+  rewards:[
+    {id:1,name:'看電視30分',   cost:20,emoji:'📺'},
+    {id:2,name:'吃一個冰淇淋', cost:25,emoji:'🍦'},
+    {id:3,name:'玩遊戲1小時',  cost:40,emoji:'🎮'},
+    {id:4,name:'選一本新書',   cost:50,emoji:'📖'},
+  ],
+  history:[], nextId:100,
+};
+
+const TASK_EMOJIS   = ['🛏️','📚','😴','🍽️','✏️','🌟','🧹','🐾','🎵','🏃','🌿','🧼','🍎','💪','🎨','🚿','🐶','🐱','🎒','⚽'];
+const REWARD_EMOJIS = ['📺','🍦','🎮','📖','🎁','🍕','🎬','🧸','✈️','🎡','🎈','🛍️','🍰','🎯','🎊','🎪','🏖️','🍭','🎠','🪀'];
+
+let newTaskEmoji   = TASK_EMOJIS[0];
+let newRewardEmoji = REWARD_EMOJIS[0];
+let editTaskEmoji;
+let editRewardEmoji;
+let adjMode='add', adjAmt=1;
+let redeemTarget=null;
+let deleteTarget=null;
+let openDropdown=null;
+
+function save(){ localStorage.setItem('viivi_v4', JSON.stringify(S)); }
+
+// ── DAILY RESET ───────────────────────────────────────────
+function dailyReset(){
+  const today = new Date().toDateString();
+  if(S.lastDate !== today){
+    S.tasks.forEach(t=>t.done=false);
+    S.lastDate=today; save();
+  }
+}
+
+// ── RENDER ────────────────────────────────────────────────
+function render(){
+  dailyReset();
+  document.getElementById('scoreDisplay').textContent = S.points;
+  const stars = Math.min(5, Math.floor(S.points/20));
+  document.getElementById('starDisplay').textContent = '⭐'.repeat(stars)+'☆'.repeat(5-stars);
+  document.getElementById('streakDisplay').textContent = S.streak+' 天';
+  renderTasks(); renderRewards(); renderHistory();
+}
+
+// ── TASKS ─────────────────────────────────────────────────
+function renderTasks(){
+  const list = document.getElementById('taskList');
+  const done = S.tasks.filter(t=>t.done).length;
+  document.getElementById('taskBadge').textContent = done+'/'+S.tasks.length;
+
+  if(!S.tasks.length){
+    list.innerHTML=`<div class="empty-state"><div class="e-icon">📋</div>點下方新增第一個任務！</div>`;
+    return;
+  }
+  list.innerHTML = S.tasks.map(t=>`
+    <div class="task-card ${t.done?'done':''}">
+      <div class="task-check" onclick="toggleTask(${t.id})">${t.done?'✓':''}</div>
+      <div class="task-emoji" onclick="toggleTask(${t.id})">${t.emoji}</div>
+      <div class="task-info"  onclick="toggleTask(${t.id})">
+        <div class="task-name">${t.name}</div>
+        <div class="task-sub">${t.sub||''}</div>
+      </div>
+      <div class="task-pts">+${t.pts}⭐</div>
+      <button class="dot-menu-btn" onclick="toggleDropdown(event,'task',${t.id})">⋯</button>
+      <div class="dropdown" id="dd-task-${t.id}" style="display:none">
+        <button class="dropdown-item" onclick="openEditTask(${t.id})">✏️ 編輯 Edit</button>
+        <div class="dropdown-divider"></div>
+        <button class="dropdown-item danger" onclick="promptDelete('task',${t.id},'${esc(t.name)}')">🗑️ 刪除 Delete</button>
+      </div>
+    </div>
+  `).join('');
+
+  // inline add bar emojis
+  renderAddEmojis('taskAddEmojis', TASK_EMOJIS, 'task');
+}
+
+function toggleTask(id){
+  const t = S.tasks.find(t=>t.id===id);
+  if(!t) return;
+  if(t.done){
+    t.done=false;
+    S.points=Math.max(0,S.points-t.pts);
+    addHistory(-t.pts,`❌ 取消: ${t.name}`);
+  } else {
+    t.done=true; S.points+=t.pts;
+    addHistory(t.pts,`✅ 完成: ${t.name}`);
+    bump(); confetti();
+    if(S.tasks.every(t=>t.done)){
+      const today=new Date().toDateString();
+      if(S.lastCompleted!==today){S.streak++;S.lastCompleted=today;}
+    }
+  }
+  save(); render();
+}
+
+// ── REWARDS ───────────────────────────────────────────────
+function renderRewards(){
+  const grid=document.getElementById('rewardGrid');
+  if(!S.rewards.length){
+    grid.innerHTML=`<div class="empty-state" style="grid-column:span 2"><div class="e-icon">🎁</div>點下方新增獎勵！</div>`;
+  } else {
+    grid.innerHTML=S.rewards.map(r=>`
+      <div class="reward-card ${S.points>=r.cost?'affordable':''}" onclick="openRedeem(${r.id})">
+        <button class="reward-dot-btn" onclick="toggleDropdown(event,'reward',${r.id})">⋯</button>
+        <div class="dropdown" id="dd-reward-${r.id}" style="display:none">
+          <button class="dropdown-item" onclick="openEditReward(${r.id})">✏️ 編輯</button>
+          <div class="dropdown-divider"></div>
+          <button class="dropdown-item danger" onclick="promptDelete('reward',${r.id},'${esc(r.name)}')">🗑️ 刪除</button>
+        </div>
+        <div class="reward-emoji">${r.emoji}</div>
+        <div class="reward-name">${r.name}</div>
+        <div class="reward-cost">⭐ ${r.cost}</div>
+      </div>
+    `).join('');
+  }
+  renderAddEmojis('rewardAddEmojis', REWARD_EMOJIS, 'reward');
+}
+
+// ── DROPDOWN ──────────────────────────────────────────────
+function toggleDropdown(e, type, id){
+  e.stopPropagation();
+  const ddId = `dd-${type}-${id}`;
+  const dd = document.getElementById(ddId);
+  if(!dd) return;
+  const isOpen = dd.style.display !== 'none';
+  closeAllDropdowns();
+  if(!isOpen){
+    dd.style.display='block';
+    openDropdown = dd;
+  }
+}
+function closeAllDropdowns(){
+  document.querySelectorAll('.dropdown').forEach(d=>d.style.display='none');
+  openDropdown=null;
+}
+document.addEventListener('click', closeAllDropdowns);
+
+// ── INLINE ADD: TASK ──────────────────────────────────────
+function renderAddEmojis(cid, emojis, type){
+  const sel = type==='task' ? newTaskEmoji : newRewardEmoji;
+  document.getElementById(cid).innerHTML = emojis.map(e=>`
+    <button class="add-bar-emoji ${e===sel?'sel':''}"
+      onclick="selectAddEmoji('${e}','${cid}','${type}')">${e}</button>
+  `).join('');
+}
+function selectAddEmoji(emoji, cid, type){
+  if(type==='task') newTaskEmoji=emoji; else newRewardEmoji=emoji;
+  renderAddEmojis(cid, type==='task'?TASK_EMOJIS:REWARD_EMOJIS, type);
+}
+function submitAddTask(){
+  const name=document.getElementById('newTaskName').value.trim();
+  const pts=parseInt(document.getElementById('newTaskPts').value);
+  if(!name||!pts||pts<1){alert('請填寫任務名稱和積分！');return;}
+  S.tasks.push({id:S.nextId++,name,sub:'',pts,emoji:newTaskEmoji,done:false});
+  document.getElementById('newTaskName').value='';
+  document.getElementById('newTaskPts').value='';
+  newTaskEmoji=TASK_EMOJIS[0];
+  save(); render();
+}
+function submitAddReward(){
+  const name=document.getElementById('newRewardName').value.trim();
+  const cost=parseInt(document.getElementById('newRewardCost').value);
+  if(!name||!cost||cost<1){alert('請填寫獎勵名稱和積分！');return;}
+  S.rewards.push({id:S.nextId++,name,cost,emoji:newRewardEmoji});
+  document.getElementById('newRewardName').value='';
+  document.getElementById('newRewardCost').value='';
+  newRewardEmoji=REWARD_EMOJIS[0];
+  save(); render();
+}
+
+// ── EDIT TASK ─────────────────────────────────────────────
+function openEditTask(id){
+  closeAllDropdowns();
+  const t=S.tasks.find(t=>t.id===id); if(!t) return;
+  editTaskEmoji=t.emoji;
+  document.getElementById('editTaskId').value=id;
+  document.getElementById('editTaskName').value=t.name;
+  document.getElementById('editTaskPts').value=t.pts;
+  renderEditEmojis('editTaskEmojiPicker',TASK_EMOJIS,'etask');
+  document.getElementById('editTaskModal').classList.add('open');
+}
+function confirmEditTask(){
+  const name=document.getElementById('editTaskName').value.trim();
+  const pts=parseInt(document.getElementById('editTaskPts').value);
+  if(!name||!pts||pts<1){alert('請填寫任務名稱和積分！');return;}
+  const t=S.tasks.find(t=>t.id===parseInt(document.getElementById('editTaskId').value));
+  if(t){t.name=name;t.pts=pts;t.emoji=editTaskEmoji;}
+  save(); render(); closeModal('editTaskModal');
+}
+
+// ── EDIT REWARD ───────────────────────────────────────────
+function openEditReward(id){
+  closeAllDropdowns();
+  const r=S.rewards.find(r=>r.id===id); if(!r) return;
+  editRewardEmoji=r.emoji;
+  document.getElementById('editRewardId').value=id;
+  document.getElementById('editRewardName').value=r.name;
+  document.getElementById('editRewardCost').value=r.cost;
+  renderEditEmojis('editRewardEmojiPicker',REWARD_EMOJIS,'ereward');
+  document.getElementById('editRewardModal').classList.add('open');
+}
+function confirmEditReward(){
+  const name=document.getElementById('editRewardName').value.trim();
+  const cost=parseInt(document.getElementById('editRewardCost').value);
+  if(!name||!cost||cost<1){alert('請填寫獎勵名稱和積分！');return;}
+  const r=S.rewards.find(r=>r.id===parseInt(document.getElementById('editRewardId').value));
+  if(r){r.name=name;r.cost=cost;r.emoji=editRewardEmoji;}
+  save(); render(); closeModal('editRewardModal');
+}
+
+function renderEditEmojis(cid, emojis, type){
+  const sel = type==='etask' ? editTaskEmoji : editRewardEmoji;
+  document.getElementById(cid).innerHTML=emojis.map(e=>`
+    <button class="emoji-opt ${e===sel?'selected':''}"
+      onclick="selectEditEmoji('${e}','${cid}','${type}')">${e}</button>
+  `).join('');
+}
+function selectEditEmoji(emoji,cid,type){
+  if(type==='etask') editTaskEmoji=emoji; else editRewardEmoji=emoji;
+  renderEditEmojis(cid, type==='etask'?TASK_EMOJIS:REWARD_EMOJIS, type);
+}
+
+// ── DELETE ────────────────────────────────────────────────
+function promptDelete(type,id,name){
+  closeAllDropdowns();
+  deleteTarget={type,id};
+  document.getElementById('deleteSubtitle').textContent=`"${name}" 將會永久移除`;
+  document.getElementById('deleteModal').classList.add('open');
+}
+function confirmDelete(){
+  if(!deleteTarget) return;
+  if(deleteTarget.type==='task')   S.tasks   =S.tasks.filter(t=>t.id!==deleteTarget.id);
+  else                             S.rewards =S.rewards.filter(r=>r.id!==deleteTarget.id);
+  deleteTarget=null;
+  save(); render(); closeModal('deleteModal');
+}
+
+// ── REDEEM ────────────────────────────────────────────────
+function openRedeem(id){
+  redeemTarget=S.rewards.find(r=>r.id===id); if(!redeemTarget) return;
+  document.getElementById('redeemEmoji').textContent=redeemTarget.emoji;
+  document.getElementById('redeemTitle').textContent=`兌換 "${redeemTarget.name}"?`;
+  document.getElementById('redeemCostText').textContent=`需要 ${redeemTarget.cost}⭐ · 目前 ${S.points}⭐`;
+  document.getElementById('redeemModal').classList.add('open');
+}
+function confirmRedeem(){
+  if(!redeemTarget) return;
+  if(S.points<redeemTarget.cost){alert(`積分不足！還需要 ${redeemTarget.cost-S.points} 積分。`);return;}
+  S.points-=redeemTarget.cost;
+  addHistory(-redeemTarget.cost,`🎁 兌換: ${redeemTarget.name}`);
+  save(); render(); confetti(); confetti();
+  closeModal('redeemModal');
+}
+
+// ── ADJUST ────────────────────────────────────────────────
+function openAdjust(mode){
+  adjMode=mode; adjAmt=1;
+  document.getElementById('adjValue').textContent=1;
+  document.getElementById('adjReason').value='';
+  document.getElementById('adjustTitle').textContent=mode==='add'?'➕ 加分 Add Points':'➖ 扣分 Deduct Points';
+  document.getElementById('adjustModal').classList.add('open');
+}
+function adjChange(d){ adjAmt=Math.max(1,adjAmt+d); document.getElementById('adjValue').textContent=adjAmt; }
+function confirmAdjust(){
+  const reason=document.getElementById('adjReason').value.trim()||(adjMode==='add'?'手動加分':'手動扣分');
+  const pts=adjMode==='add'?adjAmt:-adjAmt;
+  S.points=Math.max(0,S.points+pts);
+  addHistory(pts,reason);
+  if(pts>0){bump();confetti();}
+  save(); render(); closeModal('adjustModal');
+}
+
+// ── HISTORY ───────────────────────────────────────────────
+function addHistory(pts,desc){
+  const now=new Date();
+  S.history.push({pts,desc,
+    time:now.toLocaleDateString('zh-TW')+' '+now.toLocaleTimeString('zh-TW',{hour:'2-digit',minute:'2-digit'})
+  });
+  if(S.history.length>300) S.history=S.history.slice(-300);
+}
+function renderHistory(){
+  const list=document.getElementById('historyList');
+  if(!S.history.length){list.innerHTML=`<div class="empty-state"><div class="e-icon">📜</div>還沒有紀錄！</div>`;return;}
+  list.innerHTML=[...S.history].reverse().slice(0,60).map(h=>`
+    <div class="history-item">
+      <div class="history-dot ${h.pts>0?'dot-plus':'dot-minus'}">${h.pts>0?'⬆️':'⬇️'}</div>
+      <div class="history-text">
+        <div class="history-desc">${h.desc}</div>
+        <div class="history-time">${h.time}</div>
+      </div>
+      <div class="history-pts ${h.pts>0?'pts-green':'pts-red'}">${h.pts>0?'+':''}${h.pts}⭐</div>
+    </div>
+  `).join('');
+}
+
+// ── UTILS ─────────────────────────────────────────────────
+function switchTab(page){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  document.getElementById('page-'+page).classList.add('active');
+  const idx=['tasks','rewards','history'].indexOf(page);
+  document.querySelectorAll('.tab')[idx].classList.add('active');
+  document.querySelectorAll('.nav-item')[idx].classList.add('active');
+  closeAllDropdowns();
+}
+function closeModal(id){ document.getElementById(id).classList.remove('open'); }
+document.querySelectorAll('.modal-overlay').forEach(m=>
+  m.addEventListener('click',e=>{if(e.target===m)m.classList.remove('open');})
+);
+function bump(){
+  const el=document.getElementById('scoreDisplay');
+  el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump');
+}
+function confetti(){
+  const colors=['#FF6B6B','#FFD93D','#6BCB77','#4D96FF','#C77DFF','#FF9F43'];
+  for(let i=0;i<22;i++){
+    const el=document.createElement('div'); el.className='confetti-piece';
+    const s=Math.random()*7+5;
+    el.style.cssText=`left:${Math.random()*100}vw;top:${Math.random()*40+5}vh;
+      background:${colors[Math.floor(Math.random()*colors.length)]};
+      animation-delay:${Math.random()*0.5}s;animation-duration:${Math.random()*0.8+1}s;
+      border-radius:${Math.random()>0.5?'50%':'2px'};width:${s}px;height:${s}px;`;
+    document.body.appendChild(el); setTimeout(()=>el.remove(),2000);
+  }
+}
+function esc(s){ return (s||'').replace(/'/g,"\\'"); }
+
+if('serviceWorker' in navigator){
+  window.addEventListener('load',()=>{ navigator.serviceWorker.register('./sw.js').catch(()=>{}); });
+}
+
+render();
+</script>
+</body>
+</html>
